@@ -29,10 +29,10 @@ void AnalogSnareDrum::Init(float sample_rate)
 
     for(int i = 0; i < kNumModes; ++i)
     {
-        resonator_[i].Init(sample_rate_);
+        resonator_[i].Reset();
         phase_[i] = 0.f;
     }
-    noise_filter_.Init(sample_rate_);
+    noise_filter_.Reset();
 }
 
 /** Trigger the drum */
@@ -65,9 +65,7 @@ void AnalogSnareDrum::SetTone(float tone)
 
 void AnalogSnareDrum::SetDecay(float decay)
 {
-    decay_ = decay;
-    return;
-    decay_ = fmax(decay, 0.f);
+    decay_ = fclamp(decay, 0.f, 1.f);
 }
 
 void AnalogSnareDrum::SetSnappy(float snappy)
@@ -80,7 +78,9 @@ float AnalogSnareDrum::Process(bool trigger)
     const float decay_xt = decay_ * (1.0f + decay_ * (decay_ - 1.0f));
     const int   kTriggerPulseDuration = 1.0e-3 * sample_rate_;
     const float kPulseDecayTime       = 0.1e-3 * sample_rate_;
-    const float q = 2000.0f * powf(2.f, kOneTwelfth * decay_xt * 84.0f);
+    // Scaled so the decay time does not depend on the sample rate
+    const float q = 2000.0f * powf(2.f, kOneTwelfth * decay_xt * 84.0f)
+                    * sample_rate_ / 48000.f;
     const float noise_envelope_decay
         = 1.0f
           - 0.0017f
@@ -110,9 +110,7 @@ float AnalogSnareDrum::Process(bool trigger)
     for(int i = 0; i < kNumModes; ++i)
     {
         f[i] = fmin(f0_ * kModeFrequencies[i], 0.499f);
-        resonator_[i].SetFreq(f[i] * sample_rate_);
-        //        resonator_[i].SetRes(1.0f + f[i] * (i == 0 ? q : q * 0.25f));
-        resonator_[i].SetRes((f[i] * (i == 0 ? q : q * 0.25f)) * .2);
+        resonator_[i].SetFreqQ(f[i], 1.0f + f[i] * (i == 0 ? q : q * 0.25f));
     }
 
     if(tone < 0.666667f)
@@ -140,10 +138,8 @@ float AnalogSnareDrum::Process(bool trigger)
     }
 
     float f_noise = f0_ * 16.0f;
-    fclamp(f_noise, 0.0f, 0.499f);
-    noise_filter_.SetFreq(f_noise * sample_rate_);
-    //noise_filter_.SetRes(1.0f + f_noise * 1.5f);
-    noise_filter_.SetRes(f_noise * 1.5f);
+    f_noise       = fclamp(f_noise, 0.0f, 0.499f);
+    noise_filter_.SetFreqQ(f_noise, 1.0f + f_noise * 1.5f);
 
     // Q45 / Q46
     float pulse = 0.0f;
@@ -162,7 +158,7 @@ float AnalogSnareDrum::Process(bool trigger)
     float sustain_gain_value = sustain_gain_ = accent_ * decay_;
 
     // R189 / C57 / R190 + C58 / C59 / R197 / R196 / IC14
-    pulse_lp_ = fclamp(pulse_lp_, pulse, 0.75f);
+    fonepole(pulse_lp_, pulse, 0.75f);
 
     float shell = 0.0f;
     for(int i = 0; i < kNumModes; ++i)

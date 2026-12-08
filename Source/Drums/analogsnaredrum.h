@@ -10,7 +10,7 @@ https://opensource.org/licenses/MIT.
 #ifndef DSY_ANALOG_SNARE_H
 #define DSY_ANALOG_SNARE_H
 
-#include "Filters/svf.h"
+#include "Drums/drumsvf.h"
 
 #include <stdint.h>
 #ifdef __cplusplus
@@ -69,7 +69,7 @@ class AnalogSnareDrum
     void SetTone(float tone);
 
     /** Set the length of the drum decay
-        \param decay Works with positive numbers
+        \param decay 0-1, values outside are clamped.
     */
     void SetDecay(float decay);
 
@@ -95,8 +95,8 @@ class AnalogSnareDrum
     float noise_envelope_;
     float sustain_gain_;
 
-    Svf resonator_[kNumModes];
-    Svf noise_filter_;
+    DrumSvf resonator_[kNumModes];
+    DrumSvf noise_filter_;
 
     // Replace the resonators in "free running" (sustain) mode.
     float phase_[kNumModes];
