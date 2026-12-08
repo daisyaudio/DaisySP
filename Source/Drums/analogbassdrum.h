@@ -14,7 +14,7 @@ https://opensource.org/licenses/MIT.
 #ifdef __cplusplus
 
 #include "Synthesis/oscillator.h"
-#include "Filters/svf.h"
+#include "Drums/drumsvf.h"
 
 /** @file analogbassdrum.h */
 
@@ -58,7 +58,7 @@ class AnalogBassDrum
     void SetAccent(float accent);
 
     /** Set the drum's root frequency
-        \param f0 Frequency in Hz
+        \param f0 Frequency in Hz, 1 Hz or above
     */
     void SetFreq(float f0);
 
@@ -68,17 +68,17 @@ class AnalogBassDrum
     void SetTone(float tone);
 
     /** Set the decay length of the drum.
-        \param decay Works best 0-1.
+        \param decay 0-1, values outside are clamped.
     */
     void SetDecay(float decay);
 
     /** Set the amount of fm attack. Works together with self fm.
-        \param attack_fm_amount Works best 0-1.
+        \param attack_fm_amount 0-1, values outside are clamped.
     */
     void SetAttackFmAmount(float attack_fm_amount);
 
     /**Set the amount of self fm. Also affects fm attack, and volume decay.
-        \param self_fm_amount Works best 0-1.
+        \param self_fm_amount 0-1, values outside are clamped.
     */
     void SetSelfFmAmount(float self_fm_amount);
 
@@ -87,7 +87,7 @@ class AnalogBassDrum
 
     float sample_rate_;
 
-    float accent_, f0_, tone_, decay_;
+    float accent_, f0_, tone_, decay_, q_;
     float attack_fm_amount_, self_fm_amount_;
 
     bool trig_, sustain_;
@@ -103,7 +103,7 @@ class AnalogBassDrum
     float tone_lp_;
     float sustain_gain_;
 
-    Svf resonator_;
+    DrumSvf resonator_;
 
     //for use in sin + cos osc. in sustain mode
     float phase_;

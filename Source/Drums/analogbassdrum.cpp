@@ -31,7 +31,7 @@ void AnalogBassDrum::Init(float sample_rate)
     SetSelfFmAmount(1.f);
     SetAttackFmAmount(.5f);
 
-    resonator_.Init(sample_rate_);
+    resonator_.Reset();
 }
 
 inline float AnalogBassDrum::Diode(float x)
@@ -55,8 +55,8 @@ float AnalogBassDrum::Process(bool trigger)
     const float kPulseFilterTime     = 0.1e-3f * sample_rate_;
     const float kRetrigPulseDuration = 0.05f * sample_rate_;
 
-    const float scale = 0.001f / f0_;
-    const float q     = 1500.0f * powf(2.f, kOneTwelfth * decay_ * 80.0f);
+    // The level of the excitation follows the 48 kHz original at any rate
+    const float scale = (0.001f / f0_) * (48000.f / sample_rate_);
     const float tone_f
         = fmin(4.0f * f0_ * powf(2.f, kOneTwelfth * tone_ * 108.0f), 1.0f);
     const float exciter_leak = 0.08f * (tone_ + 0.25f);
@@ -135,9 +135,7 @@ float AnalogBassDrum::Process(bool trigger)
     }
     else
     {
-        resonator_.SetFreq(f * sample_rate_);
-        //resonator_.SetRes(1.0f + q * f);
-        resonator_.SetRes(.4f * q * f);
+        resonator_.SetFreqQ(f, 1.0f + q_ * f);
 
         resonator_.Process((pulse - retrig_pulse_ * 0.2f) * scale);
         resonator_out = resonator_.Band();
@@ -166,8 +164,8 @@ void AnalogBassDrum::SetAccent(float accent)
 
 void AnalogBassDrum::SetFreq(float f0)
 {
-    f0 /= sample_rate_;
-    f0_ = fclamp(f0, 0.f, .5f);
+    // Process() divides by f0_
+    f0_ = fclamp(f0, 1.f, sample_rate_ * .5f) / sample_rate_;
 }
 
 void AnalogBassDrum::SetTone(float tone)
@@ -177,16 +175,18 @@ void AnalogBassDrum::SetTone(float tone)
 
 void AnalogBassDrum::SetDecay(float decay)
 {
-    decay_ = decay * .1f;
-    decay_ -= .1f;
+    decay_ = fclamp(decay, 0.f, 1.f);
+    // Scaled so the decay time does not depend on the sample rate
+    q_ = 1500.0f * powf(2.f, kOneTwelfth * decay_ * 80.0f) * sample_rate_
+         / 48000.f;
 }
 
 void AnalogBassDrum::SetAttackFmAmount(float attack_fm_amount)
 {
-    attack_fm_amount_ = attack_fm_amount * 50.f;
+    attack_fm_amount_ = fclamp(attack_fm_amount, 0.f, 1.f);
 }
 
 void AnalogBassDrum::SetSelfFmAmount(float self_fm_amount)
 {
-    self_fm_amount_ = self_fm_amount * 50.f;
+    self_fm_amount_ = fclamp(self_fm_amount, 0.f, 1.f);
 }
