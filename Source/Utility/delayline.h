@@ -94,10 +94,14 @@ class DelayLine
 
     inline const T ReadHermite(float delay) const
     {
+        if(!(delay >= 1.0f))
+            delay = 1.0f;
+        else if(max_size > 3 && delay > static_cast<float>(max_size - 3))
+            delay = static_cast<float>(max_size - 3);
         int32_t delay_integral   = static_cast<int32_t>(delay);
         float   delay_fractional = delay - static_cast<float>(delay_integral);
 
-        int32_t     t     = (write_ptr_ + delay_integral + max_size);
+        size_t      t     = (write_ptr_ + static_cast<size_t>(delay_integral) + max_size);
         const T     xm1   = line_[(t - 1) % max_size];
         const T     x0    = line_[(t) % max_size];
         const T     x1    = line_[(t + 1) % max_size];
