@@ -56,7 +56,7 @@ class OnePole
     inline void SetFrequency(float freq)
     {
         // Clip coefficient to about 100.
-        freq = freq < 0.497f ? freq : 0.497f;
+        freq = fclamp(freq, 0.0f, 0.497f);
 
         g_  = tanf(PI_F * freq);
         gi_ = 1.f / (1.f + g_);
